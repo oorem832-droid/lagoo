@@ -498,3 +498,5 @@ a.gl-tk:hover{background:var(--lagoon-l);border-radius:8px}
 .cal-loading{font-size:13px;color:var(--muted);padding:12px 0}
 .stay-line{margin:8px 0;padding:8px 10px;background:var(--lagoon-l);border-radius:8px;font-size:14px}
 @media(max-width:600px){.page .cal-months{grid-template-columns:1fr}}
+.cal-jump{margin-top:12px}
+@media(min-width:901px){.cal-jump{display:none}}

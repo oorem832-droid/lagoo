@@ -81,6 +81,11 @@ async function calListing(l) {
     <div class="row"><div class="field"><label for="r-guests">Voyageurs</label><select id="r-guests">${Array.from({ length: maxG }, (_, i) => `<option value="${i + 1}" ${i === 1 && maxG > 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></div>
       <div class="field"><label>Estimation</label><div class="cal-total" id="cal-total">—</div></div></div>`;
   msgField.parentNode.insertBefore(wrap, msgField);
+  // On a phone the calendar sits below the description: give a shortcut right under the price.
+  const price = document.querySelector('.detail-grid .price');
+  if (price && !document.getElementById('cal-jump')) price.insertAdjacentHTML('afterend',
+    '<button type="button" class="btn btn-primary cal-jump" id="cal-jump">📅 Voir les disponibilités et réserver</button>');
+  document.getElementById('cal-jump')?.addEventListener('click', () => document.getElementById('cal-box')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   card.querySelector('.hint').textContent = 'Choisissez vos dates : les nuits grisées sont déjà réservées. Nous confirmons avec le propriétaire, puis nous vous rappelons.';
   const { data, error } = await sb.rpc('listing_busy', { lid: l.id });
   const box = document.getElementById('cal-box');
