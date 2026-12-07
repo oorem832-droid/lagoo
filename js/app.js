@@ -119,9 +119,10 @@ function updateNav() {
   if (user) {
     right.innerHTML = `
       ${isAdmin() ? '<a class="btn btn-teal btn-sm" href="#/admin">Administration<span class="badge" id="newleads" hidden></span></a>' : ''}
+      <a class="btn btn-line btn-sm" href="#/gestion">Gestion locative</a>
       <a class="btn btn-line btn-sm" href="#/account">${esc(first)}</a>
       <button class="btn btn-line btn-sm" onclick="logout()">Déconnexion</button>`;
-    mm.innerHTML = common + (isAdmin() ? '<a href="#/admin">Administration</a>' : '') + '<a href="#/account">Mon espace</a><button onclick="logout()">Déconnexion</button>';
+    mm.innerHTML = common + (isAdmin() ? '<a href="#/admin">Administration</a>' : '') + '<a href="#/gestion">Gestion locative</a><a href="#/account">Mon espace</a><button onclick="logout()">Déconnexion</button>';
     if (isAdmin()) refreshNewLeads();
   } else {
     right.innerHTML = `<a class="btn btn-primary btn-sm" href="#/owners">Proposer mon bien</a>`; // visitors need no account; admin login lives in the footer
@@ -148,6 +149,7 @@ function route() {
   if (r === 'listing' && parts[1]) return viewListing(parts[1]);
   if (r === 'owners') return viewOwnersPage();
   if (r === 'account') return viewAccount(params.get('tab') || 'favs');
+  if (r === 'gestion') return viewGestion(parts.slice(1), params);
   if (r === 'admin') {
     if (parts[1] === 'new') return viewAdminForm(null);
     if (parts[1] === 'edit' && parts[2]) return viewAdminForm(parseInt(parts[2], 10));
@@ -179,7 +181,7 @@ function openAuth(mode) {
   } else {
     body.innerHTML = `
       <h2 id="authTitle">Créer un compte</h2>
-      <p class="hint" style="margin-bottom:12px">Un compte vous permet d'enregistrer vos annonces favorites.</p>
+      <p class="hint" style="margin-bottom:12px">Propriétaire ou locataire d'un bien géré par LAGOO ? Utilisez l'email que votre gestionnaire a enregistré : votre espace s'ouvrira automatiquement. Un compte permet aussi d'enregistrer vos annonces favorites.</p>
       <div class="field"><label for="a-name">Nom complet</label><input id="a-name" autocomplete="name"></div>
       <div class="field"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email"></div>
       <div class="field"><label for="a-phone">Téléphone (optionnel)</label><input id="a-phone" type="tel" placeholder="+225 07 00 00 00 00" autocomplete="tel"></div>
@@ -234,7 +236,7 @@ async function doReset() {
 }
 async function logout() {
   await sb.auth.signOut();
-  user = null; profile = null; updateNav();
+  user = null; profile = null; if (typeof GL !== 'undefined') { GL.access = null; GL.team = []; GL.data = null; } updateNav();
   toast('Vous êtes déconnecté.');
   location.hash = '#/';
   route();
@@ -277,9 +279,11 @@ function cardHTML(l, img, faved) {
   </a>`;
 }
 async function fillCards(container, rows, emptyHtml) {
+  if (!container) return;   // the visitor already moved to another page
   if (!rows.length) { container.innerHTML = emptyHtml || ''; return; }
   const ids = rows.map(r => r.id);
   const [imgs, favs] = await Promise.all([photoMap(ids), favSet(ids)]);
+  if (!container.isConnected) return;
   container.innerHTML = '<div class="grid">' + rows.map(l => cardHTML(l, imgs[l.id], favs.has(l.id))).join('') + '</div>';
 }
 async function toggleFav(id, btn) {

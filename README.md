@@ -116,3 +116,40 @@ Le design est tout blanc, avec l'orange comme petite touche et le vert sur les b
 - **Alerte à l'arrivée d'une nouvelle demande** (un e-mail ou un message WhatsApp pour vous). Aujourd'hui vous voyez le compteur rouge en ouvrant l'Administration : consultez-la souvent. Je peux ajouter une alerte par e-mail.
 - **Paiement automatique des frais de publication** (Orange Money / MTN / Wave via un agrégateur). Aujourd'hui vous enregistrez les paiements vous-même avec la date « payée jusqu'au ».
 - Un bouton « signaler cette annonce », un captcha si du spam apparaît, une vue carte, un bouton de langue anglaise.
+
+---
+
+## Gestion locative (propriétaires à distance)
+
+LAGOO gère aussi des biens pour des propriétaires qui ne vivent pas à côté. Tout se passe dans **Gestion locative** (bouton en haut une fois connecté, ou lien « Espace propriétaire / locataire » en bas de page).
+
+### Installation (une seule fois, déjà faite sur le projet actuel)
+Dans Supabase, **SQL Editor** : exécutez `supabase/gestion.sql` **après** le schéma principal. Il peut être relancé sans risque. Gardez **« Confirm email »** activé (Authentication, puis Sign In / Providers) : c'est ce qui empêche quelqu'un d'utiliser l'email d'un propriétaire ou d'un locataire.
+
+### Qui voit quoi
+| Personne | Comment elle obtient l'accès | Ce qu'elle peut faire |
+|---|---|---|
+| **Administrateur** (vous) | `role = 'admin'` | Tout, sur tous les biens. Nomme les gestionnaires (onglet **Équipe**) et attribue chaque bien à un gestionnaire. |
+| **Gestionnaire** | Il crée son compte, puis vous saisissez son email dans **Équipe** | Uniquement ses biens : logements, baux, loyers, dépenses, pannes, reversements. |
+| **Propriétaire** | Son email est saisi sur la fiche du bien ; il crée son compte avec ce même email | Voit ses biens en lecture seule : loyers, impayés, dépenses avec justificatifs, pannes, bilan mensuel, journal. **Accepte ou refuse les devis** et **confirme la réception** de chaque reversement. |
+| **Locataire** | Son email est saisi sur le bail ; il crée son compte avec ce même email | Voit son loyer, ses paiements et ses reçus, **signale les pannes avec photos** et suit la réparation. |
+
+### Au quotidien (gestionnaire)
+1. **+ Nouveau bien** : nom, adresse, propriétaire (nom, email, téléphone) et commission de gestion (% des loyers encaissés).
+2. **Ajouter un logement** pour chaque appartement, studio, chambre ou magasin.
+3. **Nouveau bail** : locataire, loyer, charges, jour d'échéance, dates, caution. Un seul bail en cours par logement.
+4. **Encaisser un loyer** dès qu'un paiement est reçu (espèces, Wave, Orange Money, MTN, Moov, virement…), avec la **référence de la transaction**. Le locataire peut imprimer son reçu.
+5. **Dépenses** : réparations et frais avec photo du justificatif. « Avancé par le gestionnaire » est déduit de ce qui est reversé au propriétaire.
+6. **Pannes** : signalées par le locataire ou par vous. Saisir un **devis** l'envoie automatiquement au propriétaire pour accord ; vous ne pouvez pas l'accepter à sa place.
+7. **Reversements** : chaque somme versée au propriétaire. Il la confirme (ou la conteste) depuis son espace. Modifier un reversement déjà confirmé annule la confirmation.
+8. **Bilan** : par mois, loyers encaissés − dépenses avancées − commission = net pour le propriétaire, et ce qui reste à lui reverser.
+
+### Contre la fraude
+- Le **journal** de chaque bien enregistre automatiquement chaque ajout, modification et suppression de loyer, dépense, reversement, bail et panne, avec l'auteur, l'heure et l'ancienne valeur. Personne ne peut le modifier, et le propriétaire le lit.
+- L'auteur de chaque paiement et de chaque message est fixé par la base de données, pas par le site.
+- Les photos et justificatifs sont **privés** (liens temporaires). Les locataires d'un même immeuble ne voient pas les photos des autres.
+
+### Pas encore inclus
+- Paiement des loyers en ligne (prévu avec Wave Business quand le compte sera prêt) : aujourd'hui le gestionnaire enregistre les paiements reçus.
+- Alertes par e-mail ou WhatsApp (nouvelle panne, loyer en retard, devis à valider) : aujourd'hui elles s'affichent dans les tableaux de bord.
+- Contrat de bail et état des lieux à télécharger.
