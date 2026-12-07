@@ -470,3 +470,31 @@ a.gl-tk:hover{background:var(--lagoon-l);border-radius:8px}
   .panel{border:0}
   body{background:#fff}
 }
+
+/* ---------- v3.1: availability calendar (short stays) ---------- */
+.cal{border:1.5px solid var(--line);border-radius:12px;padding:10px;background:#fff}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.cal-hint{font-size:13px;font-weight:600;color:var(--ink);text-align:center}
+.cal-months{display:grid;grid-template-columns:1fr;gap:14px}
+.page .cal-months,.cal-wide .cal-months{grid-template-columns:1fr 1fr}
+.cal-title{font-family:var(--display);font-weight:700;font-size:14px;text-align:center;margin:2px 0 6px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-h{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:center;padding:2px 0}
+.cal-d{aspect-ratio:1;min-height:30px;border-radius:8px;font-size:13px;font-weight:600;color:var(--ink);display:flex;align-items:center;justify-content:center}
+.cal-d:not([disabled]):hover{background:var(--lagoon-l)}
+.cal-d.today{box-shadow:inset 0 0 0 1.5px var(--line)}
+.cal-d.past{color:#C9C2BA;cursor:default}
+.cal-d.busy{color:#B9B0A6;background:repeating-linear-gradient(135deg,#F3EFEA 0 4px,#FBF9F6 4px 8px);text-decoration:line-through;cursor:not-allowed}
+.cal-d[disabled]:not(.past):not(.busy){color:#C9C2BA}
+.cal-d.sel{background:var(--lagoon-l);color:var(--lagoon-d);border-radius:0}
+.cal-d.start{background:var(--lagoon);color:#fff;border-radius:8px 0 0 8px}
+.cal-d.end{background:var(--lagoon);color:#fff;border-radius:0 8px 8px 0;text-decoration:none}
+.cal-d.start:only-child,.cal-d.start.end{border-radius:8px}
+.cal-legend{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted)}
+.cal-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:1px solid var(--line)}
+.cal-legend .lg-free{background:#fff}.cal-legend .lg-busy{background:repeating-linear-gradient(135deg,#E8E2DA 0 3px,#FBF9F6 3px 6px)}
+.cal-clear{margin-left:auto;color:var(--lagoon-d);font-weight:600;text-decoration:underline}
+.cal-total{padding:10px 0;font-size:15px}
+.cal-loading{font-size:13px;color:var(--muted);padding:12px 0}
+.stay-line{margin:8px 0;padding:8px 10px;background:var(--lagoon-l);border-radius:8px;font-size:14px}
+@media(max-width:600px){.page .cal-months{grid-template-columns:1fr}}

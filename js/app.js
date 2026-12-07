@@ -153,6 +153,7 @@ function route() {
   if (r === 'admin') {
     if (parts[1] === 'new') return viewAdminForm(null);
     if (parts[1] === 'edit' && parts[2]) return viewAdminForm(parseInt(parts[2], 10));
+    if (parts[1] === 'calendrier' && parts[2]) return viewAdminCalendar(parseInt(parts[2], 10));
     return viewAdmin(params.get('tab') || 'leads');
   }
   view.innerHTML = '<div class="page"><div class="panel empty"><b>Page introuvable</b><a class="btn btn-teal" href="#/">Retour à l\'accueil</a></div></div>';
@@ -687,6 +688,8 @@ async function viewListing(idStr) {
     if (!error) e.target.textContent = on ? '🤍 Enregistrer' : '❤️ Enregistrée';
   });
   document.getElementById('r-send').addEventListener('click', () => sendRequest(l));
+  window._calStay = null;
+  if (typeof calListing === 'function') calListing(l);
 }
 
 async function sendRequest(l) {
@@ -695,14 +698,21 @@ async function sendRequest(l) {
   const name = val('r-name'), phone = val('r-phone'), message = val('r-msg');
   if (!name) return (err.textContent = 'Indiquez votre nom.');
   if (digits(phone).length < 8) return (err.textContent = 'Indiquez un numéro de téléphone valide (avec l\'indicatif).');
+  const stay = typeof calRequestFields === 'function' ? calRequestFields(l) : {};
+  if (typeof stay === 'string') return (err.textContent = stay);
   btn.disabled = true;
   if (!val('r-site')) { // honeypot: bots fill the hidden field, humans never see it
-    const { error } = await sb.from('leads').insert({ listing_id: l.id, user_id: user?.id || null, name, phone, message });
-    if (error) { btn.disabled = false; return (err.textContent = 'Envoi impossible. Réessayez ou écrivez-nous sur WhatsApp.'); }
+    const { error } = await sb.from('leads').insert({ listing_id: l.id, user_id: user?.id || null, name, phone, message, ...stay });
+    if (error) {
+      btn.disabled = false;
+      const known = /disponibles|passée|maximum/.test(error.message || '');   // date rules from the database
+      return (err.textContent = known ? error.message : 'Envoi impossible. Réessayez ou écrivez-nous sur WhatsApp.');
+    }
   }
   document.getElementById('contactCard').innerHTML = `
     <h3>Demande envoyée ✅</h3>
     <p style="margin:8px 0 12px">Merci ${esc(name)}. Nous vérifions la disponibilité auprès du propriétaire et nous vous contactons au <b>${esc(phone)}</b>.</p>
+    ${stay.check_in && typeof calStayLine === 'function' ? calStayLine(stay) : ''}
     <p class="hint">Pensez à garder votre téléphone à portée de main.</p>
     <a class="btn btn-teal btn-block" style="margin-top:12px" href="#/search">Voir d'autres annonces</a>`;
 }
@@ -800,6 +810,11 @@ async function adminLeads(filter = 'open') {
     sb.from('leads').select('commission_fcfa,commission_paid').not('commission_fcfa', 'is', null)
   ]);
   const rows = all || [];
+  const withDates = rows.filter(r => r.check_in).map(r => r.id);
+  if (withDates.length) {
+    const { data: bl } = await sb.from('listing_blocks').select('lead_id').in('lead_id', withDates);
+    const done = new Set((bl || []).map(b => b.lead_id)); rows.forEach(r => { r.blocked = done.has(r.id); });
+  }
   const due = (sums.data || []).filter(r => !r.commission_paid).reduce((a, r) => a + r.commission_fcfa, 0);
   const paid = (sums.data || []).filter(r => r.commission_paid).reduce((a, r) => a + r.commission_fcfa, 0);
   body.innerHTML = `
@@ -825,6 +840,7 @@ function leadCard(r) {
     <div class="lead-listing"><a href="#/admin/edit/${l.id}"><b>${esc(l.title || 'Annonce supprimée')}</b></a> <span class="loc">${esc(ref)}${l.price ? ' · ' + money(l.price) + unit(l.listing_type) : ''}</span></div>
     <div class="lead-cols">
       <div><span class="lbl">Visiteur</span><b>${esc(r.name)}</b>${r.user_id ? ' <span class="loc">(compte)</span>' : ''}<br>${esc(r.phone)}
+        ${r.check_in && typeof calStayLine === 'function' ? calStayLine(r) : ''}
         ${r.message ? `<p class="lead-msg">« ${esc(r.message)} »</p>` : ''}
         <div class="actions"><a class="btn btn-line btn-sm" href="${telLink(r.phone)}">Appeler</a><a class="btn btn-line btn-sm" target="_blank" rel="noopener" href="${waLink(r.phone, toVisitor)}">WhatsApp</a></div></div>
       <div><span class="lbl">Propriétaire</span>${o ? `<b>${esc(o.full_name)}</b><br>${esc(o.phone)}
@@ -836,7 +852,8 @@ function leadCard(r) {
       <div class="field"><label for="lc-${r.id}">Commission (FCFA)</label><input id="lc-${r.id}" type="number" min="0" step="1000" value="${r.commission_fcfa ?? ''}"></div>
       <div class="field"><label class="chk-inline"><input type="checkbox" id="lp-${r.id}" ${r.commission_paid ? 'checked' : ''}> Commission payée</label></div>
       <div class="field wide"><label for="ln-${r.id}">Notes internes</label><textarea id="ln-${r.id}" style="min-height:60px">${esc(r.admin_notes)}</textarea></div>
-      <div class="actions"><button class="btn btn-teal btn-sm" onclick="saveLead(${r.id})">Enregistrer</button><button class="btn btn-danger btn-sm" onclick="deleteLead(${r.id})">Supprimer</button></div>
+      <div class="actions"><button class="btn btn-teal btn-sm" onclick="saveLead(${r.id})">Enregistrer</button><button class="btn btn-danger btn-sm" onclick="deleteLead(${r.id})">Supprimer</button>
+        ${r.check_in ? (r.blocked ? '<span class="pill active">✓ Dates bloquées</span>' : `<button class="btn btn-line btn-sm" id="blk-${r.id}" onclick="calBlockLead(${r.id},${l.id ?? r.listing_id},'${r.check_in}','${r.check_out}',${esc(JSON.stringify(r.name))})">📅 Bloquer ces dates</button>`) : ''}</div>
     </div>
   </div>`;
 }
@@ -876,6 +893,7 @@ async function adminListings() {
         <span class="loc"> ${l.paid_until ? '· payée jusqu\'au ' + new Date(l.paid_until).toLocaleDateString('fr-FR') : ''} · ${l.views} vue${l.views === 1 ? '' : 's'}</span></div>
       <div class="mine-actions">
         <a class="btn btn-line btn-sm" href="#/admin/edit/${l.id}">Modifier</a>
+        ${l.listing_type === 'short_stay' ? `<a class="btn btn-line btn-sm" href="#/admin/calendrier/${l.id}">📅 Calendrier</a>` : ''}
         <button class="btn btn-line btn-sm" onclick="toggleListing(${l.id},'${l.status === 'active' ? 'paused' : 'active'}')">${l.status === 'active' ? 'Pause' : 'Remettre en ligne'}</button>
         <button class="btn btn-danger btn-sm" onclick="deleteListing(${l.id})">Supprimer</button>
       </div></div>`;

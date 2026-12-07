@@ -153,3 +153,21 @@ Dans Supabase, **SQL Editor** : exécutez `supabase/gestion.sql` **après** le s
 - Paiement des loyers en ligne (prévu avec Wave Business quand le compte sera prêt) : aujourd'hui le gestionnaire enregistre les paiements reçus.
 - Alertes par e-mail ou WhatsApp (nouvelle panne, loyer en retard, devis à valider) : aujourd'hui elles s'affichent dans les tableaux de bord.
 - Contrat de bail et état des lieux à télécharger.
+
+---
+
+## Calendrier des séjours courts (type Airbnb)
+
+Chaque annonce **Séjour court** affiche un calendrier de disponibilité sur deux mois.
+- **Le visiteur** voit les nuits déjà prises (grisées), choisit sa date d'arrivée, sa date de départ et le nombre de voyageurs, et voit une estimation (prix par nuit × nombre de nuits). Sa demande arrive avec ces dates. Il ne voit jamais qui a réservé ni pourquoi.
+- **La base refuse** une demande sur des nuits déjà prises (par exemple si quelqu'un a réservé entre-temps), une date d'arrivée passée, ou plus de voyageurs que le maximum de l'annonce.
+- **Le jour du départ reste libre** : un voyageur peut arriver le jour où le précédent part.
+
+**Au quotidien (administration) :**
+1. Dans **Demandes**, chaque demande de séjour affiche ses dates. Quand le propriétaire confirme, cliquez sur **📅 Bloquer ces dates** : les nuits deviennent indisponibles pour les autres visiteurs.
+2. Dans **Annonces**, le bouton **📅 Calendrier** d'un séjour court permet de bloquer des nuits à la main (réservé sur Airbnb, propriétaire présent, travaux…) avec une note interne, ou de les **libérer**.
+
+Installation : exécutez `supabase/calendrier.sql` dans Supabase (SQL Editor), après le schéma principal (déjà fait sur le projet actuel).
+
+Pas encore inclus : la synchronisation automatique avec un calendrier Airbnb ou Booking (lien iCal). Aujourd'hui, si le bien est aussi loué sur Airbnb, bloquez ces nuits à la main dans LAGOO.
+
